@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  openclaw_daemon:
+    image: openclaw/runtime:latest
+    container_name: openclaw_core_watcher
+    restart: unless-stopped
+    environment:
+      - WORKSPACE_DIR=/app/vault
+      - INFERENCE_ROUTER=http://host.docker.internal:8000/v1
+    volumes:
+      - ~/Documents/AI_PRODUCER:/app/vault
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  browser_scouter:
+    image: mcr.microsoft.com/playwright:v1.40.0-focal
+    container_name: scouter_browser_sandbox
+    restart: unless-stopped
+    ports:
+      - "30005:30005"
+    volumes:
+      - ~/Documents/AI_PRODUCER/02_CURRICULUM/raw_sources:/app/ingest_sink
+    command: npx playwright run-server --port 30005
+
+  open_webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open_webui_cockpit
+    ports:
+      - "3000:8080"
+    environment:
+      - WEBUI_AUTH=false
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - OPENAI_API_BASE_URL=http://host.docker.internal:8000/v1
+      - OPENAI_API_KEY=local_omlx_key_override
+    volumes:
+      - /Volumes/YOUR_SSD_NAME/01_MODEL_CACHE/webui_data:/app/backend/data
+      - ~/Documents/AI_PRODUCER/02_CURRICULUM/compiled_wiki:/app/backend/vault:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
